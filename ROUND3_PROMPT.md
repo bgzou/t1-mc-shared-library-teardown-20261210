@@ -53,7 +53,7 @@
 | **N2** | **`TransitionTask::TaskExit` 不碰 `JointCommandArray`**：加锁 → `AfterExit` × N → 清 runner 向量 → 解锁（140 B） | §6.4、§5.5 |
 | **N3** | **`SyncJointPub()` 是唯一发布触发点**，在 Task 的 Run 循环里**每个 Runner 之后**调用；首帧分支只调 `AfterExit`、不产命令 | §6.4、§5.5 输出所有权 |
 | **N4** | **WBC 的 `WriteActions` 与 QuadWalk 同构且无过渡插值** ⇒ `transition_frames: 15` **无消费者**，上一轮"15 帧 effort 插值"的说法**必须删除** | §5.3、§5.4 |
-| **N5** | **`JointCommand.msg` 只有 6 字段**（`name/position/velocity/effort/stiffness/damping`，无 mode）；**`JointTargetMitData` 每关节 8 字节**（4×int16，**无 torque 槽**） | §8 effort 语义 |
+| **N5** | **`JointCommand.msg` 只有 6 字段**（无 mode）；**MIT 包每关节 8 字节 = `position(16bit) + velocity/kp/kd/torque(各 12bit)`**，**力矩确实下发**，限幅=12 位量化范围（`JointMitParams.tor_min/max`） | §8 effort 语义、§9 缺陷 |
 | **N6** | **`TaskExit` 与 `Run` 的锁不重叠** ⇒ `AfterExit` 与 `Run` **可能并发** | §9 缺陷、§13 约束 |
 
 ---
@@ -114,7 +114,8 @@
 | `S` 积分不乘 dt | 乘了 dt | `11` §2.3 |
 | 过渡 = 输出混合 / 缩放动作幅度 | 过渡 = `alpha × kp` 刚度软启动（仅 QuadWalk） | `12` §2.2 |
 | `tau_limit` 在 Runner 内限力矩 | Runner 内不裁剪 | `12` §5 |
-| **`transition_frames` = 15 帧 effort 插值** | **无消费者，WBC 无过渡插值** | **本轮 `round2/README_ROUND2.md` §3.2** |
+| **`transition_frames` = 15 帧 effort 插值** | **无消费者，WBC 无过渡插值** | `round2/README_ROUND2.md` §3.2 |
+| **力矩不下发 / 8 字节无 torque 槽** | **力矩是第 5 个 12 位字段，确实下发**；限幅在设备协议层 | `round2/15_MIT力矩语义定论.md` |
 
 ### 6.2 "8 个必须承认的未知"
 

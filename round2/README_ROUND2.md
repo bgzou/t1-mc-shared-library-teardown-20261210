@@ -318,3 +318,29 @@ uVar4 = *(u64*)(param_1 + 0x38);
 ---
 
 *本包只补证据，不重写报告。修订文字见 `REVISIONS_ROUND2.md`。*
+
+---
+
+## 9. 【2026-12-10 追加】MIT 包已完全解码（推翻本轮 §4.3 的初判）
+
+**§0 结论 3 与 §4.3 里"8 字节 = 4×int16、没有 torque 槽"是错的**，已由 	1::TopicManager::JointSubscriberHandle（ELF `0x15b150`，1748 B）证伪。
+
+```c
+iVar6  = pos : (q_t - off - bias) * scale * 65535 / (pos_max - pos_zero);   // 16 bit
+uVar14 = vel : (scale * v_t - vel_min) * 4095 / (vel_max - vel_min);        // 12 bit
+iVar16 = kp  : (kp_t - kp_min)   * 4095 / (kp_max  - kp_min);               // 12 bit
+uVar15 = kd  : (kd_t - kd_min)   * 4095 / (kd_max  - kd_min);               // 12 bit
+iVar10 = tor : (scale * tau_t - tor_min) * 4095 / (tor_max - tor_min);      // 12 bit
+```
+
+**16 + 4×12 = 64 bit = 8 字节**，与 `Running()` 的 canfd_frame 完全吻合。
+
+| 修正项 | 结论 |
+|---|---|
+| 力矩是否下发 | **是**（第 5 个 12 位字段） |
+| 力矩限幅在哪 | **12 位编码量化范围**，由 `JointMitParams.tor_min/tor_max` 决定 |
+| `tau_limit`/`tau_clip` 为何无消费者 | 它们是**冗余配置**，真正的限幅在设备协议层 |
+
+详见 [15_MIT力矩语义定论](15_MIT力矩语义定论.md)。
+
+**教训（值得写进报告的方法论）**：从"字节数 ÷ 2"推断字段数，在遇到**位域协议**时必然出错。T1 这个包是 16+12×4，不是 4×16。
