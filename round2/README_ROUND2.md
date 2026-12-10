@@ -13,7 +13,7 @@
 |---|---|---|
 | 1 | **`TransitionTask::TaskExit` 不碰 `JointCommandArray`。** 它是「加锁 → 对每个 Runner 调虚表 `+0x48`（= `AfterExit`）→ 清空 runner 列表」。没有任何"清命令"动作。 | **已证实**（伪代码） |
 | 2 | **关节命令的唯一发布点是 `mc::sync_pub::SyncJointPub()`，由 Task 的 Run 循环在每帧、每个 Runner 之后调用。** 它不产生命令，只触发已注册的回调（真正的 Publisher 在 `libmc_module_main_publisher.so`）。 | **已证实**（伪代码 + 符号） |
-| 3 | **`JointCommand` 只有 6 个字段：`name/position/velocity/effort/stiffness/damping`。没有 mode 字段。** `JointTargetMitData` 每关节 **8 字节**（T1 是 `array<...,8>`，Q1 是 `array<...,7>`）——按 4×int16 打包，**不含力矩**。 | **已证实**（IDL + 伪代码），**力矩语义仍需 1 步补证** |
+| 3 | **`JointCommand` 只有 6 个字段：`name/position/velocity/effort/stiffness/damping`。没有 mode 字段。** `JointTargetMitData` 每关节 **8 字节** = **`position(16 bit) + velocity/kp/kd/torque(各 12 bit)` 位域**，**力矩确实下发**。 | **已证实**（IDL + 伪代码），力矩语义见 `15_MIT力矩语义定论.md` |
 | 4 | **WBC 的 `WriteActions` 与 quad_loco 是同构实现**：同样的 9 槽结构、同样的 `tau = kd·Δdq + kp·Δq`，**且没有任何过渡插值**。所以 `transition_frames: 15` **不是**在 `WriteActions` 里消费的，也**没有**"上一帧 effort 插值"这回事。 | **已证实**（两库伪代码对照） |
 | 5 | **虚表顺序已完整还原**（见 §2），`+0x30=Run`、`+0x38=EnterCheck`、`+0x40=ExitCheck`、`+0x48=AfterExit`、`+0x58=SkipPreRunOnceIfShared`。这一条把上一轮所有"只在日志里出现"的推断变成了控制流事实。 | **已证实**（vtable + 重定位解析） |
 
